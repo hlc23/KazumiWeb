@@ -29,6 +29,8 @@ class SettingsKeys {
 
   // companion 自己的设置
   static const serverPort = SettingKey<int>('serverPort', 8333);
+  /// 监听的网卡名 / IP（逗号分隔），空 = 所有网卡；重启后生效。
+  static const serverBind = SettingKey<String>('serverBind', '');
   static const launchAtStartup = SettingKey<bool>('launchAtStartup', false);
 
   /// 桌面版数据自动同步的水位线（上次导入时刻，epoch ms）。

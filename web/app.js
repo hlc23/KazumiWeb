@@ -2534,6 +2534,7 @@ async function renderTabMy(container) {
       splitRow(netSwitch("enableBangumiProxy", "open_in_browser", "Bangumi 镜像", "通过镜像服务器获取番剧数据（跟随桌面版，改动后独立生效）")),
       splitRow(netSwitch("enableGitProxy", "extension", "规则仓库镜像", "通过镜像地址拉取规则仓库")),
       splitRow(netSwitch("proxyEnable", "tune", "HTTP 代理", "视频源检索经本机代理访问（直连资源站不稳定时开启）")),
+      splitRow(bindTile),
       splitRow(switchTile({
         icon: "label", title: "图片镜像", desc: "封面与头像经 wsrv.nl 转发，绕过 lain.bgm.tv 的 DNS 污染（仅本浏览器）",
         checked: APP_SETTINGS.imageMirror,
@@ -2543,6 +2544,7 @@ async function renderTabMy(container) {
   });
 
   // ---- 外观 / 关于 ----
+  const bindTile = tile({ icon: "tune", title: "监听网络", desc: "选择允许局域网设备访问的网卡 / IP", chevron: true, onclick: openBindSheet });
   const themeTile = tile({ badge: "palette", title: "外观设置", desc: THEME_MODE_LABELS[currentThemeMode()], chevron: true,
     onclick: () => openThemeModePicker(() => { themeTile.querySelector(".tile-desc").textContent = THEME_MODE_LABELS[currentThemeMode()]; }) });
   const aboutTile = tile({ badge: "info_outline", title: "关于", desc: "关于本项目", chevron: true, onclick: openAboutSheet });
@@ -2608,6 +2610,33 @@ function openThemeModePicker(onChange) {
           onChange && onChange();
         },
       }))));
+  });
+}
+
+// 监听网卡：勾选要开放的 IP，保存后重启服务生效（空选 = 所有网卡）
+function openBindSheet() {
+  openSheet({ title: "监听网络" }, async (body, close) => {
+    let info;
+    try { info = await fetchJson("/api/network"); } catch (e) { body.append(el("div", {}, "加载失败：" + e.message)); return; }
+    const saved = new Set((info.bind || "").split(",").map((s) => s.trim()).filter(Boolean));
+    const checks = [];
+    body.append(el("div", { class: "about-sub" },
+      "当前监听：" + (info.current.join("、") || "-") + "。保存后需重启 KazumiWeb 才生效；不勾选 = 所有网卡。注意别只勾选你当前访问所用以外的地址，否则重启后会连不上。"));
+    if (info.envOverride) body.append(el("div", { class: "about-sub" }, "已由环境变量 KAZUMI_WEB_BIND 指定，这里的修改不会生效。"));
+    for (const iface of info.interfaces) {
+      for (const ip of iface.addresses) {
+        const cb = el("input", { type: "checkbox" });
+        cb.checked = saved.has(ip) || saved.has(iface.name);
+        cb.dataset.ip = ip;
+        checks.push(cb);
+        body.append(el("label", { class: "bind-row", style: "display:flex;gap:12px;align-items:center;padding:10px 4px" }, cb, el("span", {}, iface.name + " · " + ip)));
+      }
+    }
+    body.append(button("保存", { variant: "filled", onclick: async () => {
+      const bind = checks.filter((c) => c.checked).map((c) => c.dataset.ip).join(",");
+      try { await fetchJsonPut("/api/network", { bind }); toast("已保存，重启后生效"); close(); }
+      catch (e) { toast("保存失败：" + e.message); }
+    } }));
   });
 }
 

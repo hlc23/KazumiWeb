@@ -120,7 +120,8 @@ class AppState extends ChangeNotifier {
           int.tryParse(Platform.environment['KAZUMI_WEB_PORT'] ?? '');
       // KAZUMI_WEB_BIND：逗号分隔的 IP 或网卡名，默认监听所有网卡
       final bindAddrs = await KazumiWebServer.resolveBindAddresses(
-          Platform.environment['KAZUMI_WEB_BIND']);
+          Platform.environment['KAZUMI_WEB_BIND'] ??
+              GStorage.getSetting(SettingsKeys.serverBind));
       await webServer.start(
         port: envPort ?? GStorage.getSetting(SettingsKeys.serverPort),
         addresses: bindAddrs,

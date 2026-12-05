@@ -156,6 +156,8 @@ class KazumiWebServer {
     // ====== 设置 ======
     router.get('/api/settings', _handleGetSettings);
     router.put('/api/settings', _handlePutSettings);
+    router.get('/api/network', _handleGetNetwork);
+    router.put('/api/network', _handlePutNetwork);
 
     // ====== 人机验证（视频源反爬） ======
     router.post('/api/captcha/start', _handleCaptchaStart);
@@ -784,6 +786,41 @@ class KazumiWebServer {
     // dio 单例的代理配置在创建时固化；设置变更后重建让其立即生效
     DioFactory.reset();
     return _handleGetSettings(request);
+  }
+
+  // ====== 监听网卡 ======
+  //
+  // 保存的是下次启动生效的配置；当前实际监听见 current。环境变量
+  // KAZUMI_WEB_BIND 优先于保存值（envOverride=true 时网页端只读）。
+  Future<Response> _handleGetNetwork(Request request) async {
+    final ifaces = await NetworkInterface.list(
+        includeLoopback: true, type: InternetAddressType.IPv4);
+    return _json({
+      'bind': GStorage.getSetting(SettingsKeys.serverBind),
+      'envOverride': Platform.environment['KAZUMI_WEB_BIND'] != null,
+      'current': _httpServers.map((s) => s.address.address).toList(),
+      'interfaces': [
+        for (final i in ifaces)
+          {'name': i.name, 'addresses': i.addresses.map((a) => a.address).toList()},
+      ],
+    });
+  }
+
+  Future<Response> _handlePutNetwork(Request request) async {
+    String bind;
+    try {
+      final json = jsonDecode(await request.readAsString());
+      bind = (json['bind'] as String).trim();
+    } catch (_) {
+      return _jsonError(400, 'invalid_body', 'body must be {"bind": string}');
+    }
+    try {
+      await resolveBindAddresses(bind);
+    } on ArgumentError catch (e) {
+      return _jsonError(400, 'invalid_bind', e.message.toString());
+    }
+    await GStorage.putSetting(SettingsKeys.serverBind, bind);
+    return _handleGetNetwork(request);
   }
 
   Response _handleGetCollect(Request request) {
