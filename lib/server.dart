@@ -58,26 +58,63 @@ class KazumiWebServer {
   final ProxySessionStore _sessionStore;
   late final VideoProxyHandler _proxyHandler;
 
-  HttpServer? _httpServer;
+  final List<HttpServer> _httpServers = [];
 
-  int? get port => _httpServer?.port;
+  int? get port => _httpServers.isEmpty ? null : _httpServers.first.port;
 
-  Future<void> start({int port = 8333}) async {
+  /// 解析监听目标：逗号分隔，每项可为 IP 或网卡名（取其全部 IPv4）。
+  /// 空 / null 表示监听所有网卡（0.0.0.0）。
+  static Future<List<InternetAddress>> resolveBindAddresses(
+      String? spec) async {
+    final items = (spec ?? '')
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (items.isEmpty) return [InternetAddress.anyIPv4];
+    final ifaces = await NetworkInterface.list(
+        includeLoopback: true, type: InternetAddressType.IPv4);
+    final result = <InternetAddress>[];
+    for (final item in items) {
+      final ip = InternetAddress.tryParse(item);
+      if (ip != null) {
+        result.add(ip);
+        continue;
+      }
+      final matched = ifaces.where((i) => i.name == item);
+      if (matched.isEmpty) {
+        throw ArgumentError('KAZUMI_WEB_BIND: 未知的网卡或 IP "$item"，'
+            '可用网卡: ${ifaces.map((i) => i.name).join(', ')}');
+      }
+      for (final i in matched) {
+        result.addAll(i.addresses);
+      }
+    }
+    return result;
+  }
+
+  Future<void> start({
+    int port = 8333,
+    List<InternetAddress>? addresses,
+  }) async {
     final handler = const Pipeline()
         .addMiddleware(_accessLog())
         .addMiddleware(_errorGuard())
         .addHandler(_buildRouter().call);
-    _httpServer =
-        await shelf_io.serve(handler, InternetAddress.anyIPv4, port);
-    logInfo('KazumiWebServer: listening on port ${_httpServer!.port}');
+    for (final addr in addresses ?? [InternetAddress.anyIPv4]) {
+      // 端口为 0（测试）时后续地址沿用首个实际端口
+      final s = await shelf_io.serve(
+          handler, addr, _httpServers.isEmpty ? port : _httpServers.first.port);
+      _httpServers.add(s);
+      logInfo('KazumiWebServer: listening on ${addr.address}:${s.port}');
+    }
   }
 
   Future<void> stop() async {
-    final server = _httpServer;
-    _httpServer = null;
-    if (server != null) {
-      await server.close(force: true);
+    for (final s in _httpServers) {
+      await s.close(force: true);
     }
+    _httpServers.clear();
     _sessionStore.clear();
     _proxyHandler.close();
     await resolver.dispose();

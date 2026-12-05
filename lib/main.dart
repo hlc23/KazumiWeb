@@ -118,8 +118,12 @@ class AppState extends ChangeNotifier {
       // 容器/服务化部署惯例：环境变量优先于持久化设置
       final envPort =
           int.tryParse(Platform.environment['KAZUMI_WEB_PORT'] ?? '');
+      // KAZUMI_WEB_BIND：逗号分隔的 IP 或网卡名，默认监听所有网卡
+      final bindAddrs = await KazumiWebServer.resolveBindAddresses(
+          Platform.environment['KAZUMI_WEB_BIND']);
       await webServer.start(
         port: envPort ?? GStorage.getSetting(SettingsKeys.serverPort),
+        addresses: bindAddrs,
       );
       server = webServer;
       port = webServer.port;
@@ -130,10 +134,12 @@ class AppState extends ChangeNotifier {
       final hostname = Platform.localHostname.toLowerCase();
       final mdnsHost =
           hostname.endsWith('.local') ? hostname : '$hostname.local';
-      lanAddresses = [
-        mdnsHost,
-        ...await KazumiWebServer.enumerateLanIPv4(),
-      ];
+      final bindAll = bindAddrs.any((a) => a.isLoopback == false &&
+          a.address == InternetAddress.anyIPv4.address);
+      // 指定了网卡/IP 时只展示实际监听的地址（mDNS 名无法区分网卡，略去）
+      lanAddresses = bindAll
+          ? [mdnsHost, ...await KazumiWebServer.enumerateLanIPv4()]
+          : bindAddrs.map((a) => a.address).toList();
 
       logInfo('服务已就绪，本机访问 http://localhost:$port，局域网设备可访问：');
       for (final addr in lanAddresses) {

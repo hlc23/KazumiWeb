@@ -110,6 +110,7 @@ sudo apt install libgtk-3-0t64 libwebkit2gtk-4.1-0 libayatana-appindicator3-1
 # 命令行开关或环境变量二选一；KAZUMI_WEB_PORT 覆盖端口（默认 8333）
 kazumi_web --headless
 KAZUMI_WEB_HEADLESS=1 KAZUMI_WEB_PORT=8333 ./kazumi_web
+# KAZUMI_WEB_BIND 限定监听的网卡名或 IP（逗号分隔），例如 KAZUMI_WEB_BIND=eth0 或 192.168.1.10,10.0.0.5；默认监听所有网卡
 ```
 
 Docker（Linux 容器，xvfb 虚拟显示承载 Flutter 与 webkitgtk WebView）：
