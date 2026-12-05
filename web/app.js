@@ -2528,6 +2528,7 @@ async function renderTabMy(container) {
     serverSwitches[key] = t;
     return t;
   };
+  const bindTile = tile({ icon: "tune", title: "监听网络", desc: "选择允许局域网设备访问的网卡 / IP", chevron: true, onclick: openBindSheet });
   const network = section({
     title: "网络",
     rows: [
@@ -2544,7 +2545,6 @@ async function renderTabMy(container) {
   });
 
   // ---- 外观 / 关于 ----
-  const bindTile = tile({ icon: "tune", title: "监听网络", desc: "选择允许局域网设备访问的网卡 / IP", chevron: true, onclick: openBindSheet });
   const themeTile = tile({ badge: "palette", title: "外观设置", desc: THEME_MODE_LABELS[currentThemeMode()], chevron: true,
     onclick: () => openThemeModePicker(() => { themeTile.querySelector(".tile-desc").textContent = THEME_MODE_LABELS[currentThemeMode()]; }) });
   const aboutTile = tile({ badge: "info_outline", title: "关于", desc: "关于本项目", chevron: true, onclick: openAboutSheet });
