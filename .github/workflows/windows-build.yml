@@ -1,0 +1,36 @@
+# 仅构建 Windows 版并上传 zip 产物（Actions 页面 → Artifacts 下载）。
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['fix/**']
+    paths-ignore:
+      - '**.md'
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.0
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter build windows --release
+
+      - name: 打包
+        shell: pwsh
+        run: |
+          $out = "KazumiWeb"
+          Copy-Item build/windows/x64/runner/Release $out -Recurse
+          Copy-Item web "$out/web" -Recurse
+          Compress-Archive -Path $out -DestinationPath "KazumiWeb-windows-x64.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: KazumiWeb-windows-x64
+          path: KazumiWeb-windows-x64.zip
