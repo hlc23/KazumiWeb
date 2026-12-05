@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:desktop_webview_window/desktop_webview_window.dart';
@@ -414,6 +415,25 @@ $script
       return cookieString;
     } catch (e) {
       KazumiLogger().e('[Captcha WebView] getCookieString error: $e');
+      return '';
+    }
+  }
+
+  @override
+  Future<String> getUserAgent() async {
+    try {
+      final result = await webviewController?.evaluateJavaScript(
+          '(function() { return navigator.userAgent; })();');
+      if (result == null || result.isEmpty) return '';
+      // WebKitGTK 返回 JSON 编码字符串（带引号），旧版可能返回裸字符串。
+      try {
+        final decoded = jsonDecode(result);
+        return decoded is String ? decoded : '';
+      } catch (_) {
+        return result;
+      }
+    } catch (e) {
+      KazumiLogger().d('[Captcha WebView] getUserAgent error: $e');
       return '';
     }
   }

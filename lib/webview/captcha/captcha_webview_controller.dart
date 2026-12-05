@@ -77,6 +77,9 @@ abstract class CaptchaWebviewController<T> {
   /// [pageUrl] 当前加载的页面地址，部分平台用于精确过滤 Cookie
   Future<String> getCookieString(String pageUrl);
 
+  /// 获取 WebView 实际使用的 User-Agent（navigator.userAgent）
+  Future<String> getUserAgent();
+
   /// 卸载当前页面（跳转到 about:blank）
   Future<void> unloadPage();
 

@@ -476,6 +476,18 @@ if (!_checkAndClick()) {
   }
 
   @override
+  Future<String> getUserAgent() async {
+    try {
+      final result = await webviewController?.evaluateJavascript(
+          source: 'navigator.userAgent;');
+      return result is String ? result : '';
+    } catch (e) {
+      KazumiLogger().d('[Captcha WebView] getUserAgent error: $e');
+      return '';
+    }
+  }
+
+  @override
   Future<void> unloadPage() async {
     try {
       await webviewController?.loadUrl(

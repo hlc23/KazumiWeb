@@ -12,13 +12,19 @@ class PluginCookieManager {
   static final PluginCookieManager instance = PluginCookieManager._();
 
   final Map<String, CookieJar> _jars = {};
+  // 验证 Cookie（如 cf_clearance）与 User-Agent 绑定，记录 WebView 的 UA 供后续请求对齐。
+  final Map<String, String> _userAgents = {};
 
   CookieJar _getJar(String pluginName) {
     return _jars.putIfAbsent(pluginName, () => CookieJar());
   }
 
   Future<void> saveFromWebView(
-      String pluginName, String pageUrl, String cookieString) async {
+      String pluginName, String pageUrl, String cookieString,
+      {String? userAgent}) async {
+    if (userAgent != null && userAgent.trim().isNotEmpty) {
+      _userAgents[pluginName] = userAgent.trim();
+    }
     if (cookieString.trim().isEmpty) return;
     final uri = Uri.tryParse(pageUrl);
     if (uri == null) return;
@@ -51,6 +57,8 @@ class PluginCookieManager {
     }
     return cookies;
   }
+
+  String? userAgentFor(String pluginName) => _userAgents[pluginName];
 
   Future<List<Cookie>> loadForRequest(
     String pluginName,

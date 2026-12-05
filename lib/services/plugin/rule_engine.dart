@@ -205,10 +205,15 @@ class _DefaultRuleRequestExecutor implements RuleRequestExecutor {
     final cookieHeader = request.includeCookies
         ? await _cookieHeaderFor(config.pluginName, request.url)
         : '';
+    final verifiedUserAgent = cookieHeader.isNotEmpty
+        ? PluginCookieManager.instance.userAgentFor(config.pluginName)
+        : null;
     final headers = <String, dynamic>{
       'referer': '${config.baseUrl}/',
       if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
       ...request.headers,
+      // 验证 Cookie 绑定验证时的 UA，必须覆盖规则/随机 UA，否则站点会再次 403。
+      if (verifiedUserAgent != null) 'user-agent': verifiedUserAgent,
     };
     if (request.method == 'POST') {
       switch (request.bodyType) {

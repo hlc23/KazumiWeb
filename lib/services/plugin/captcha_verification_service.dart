@@ -225,8 +225,10 @@ class CaptchaVerificationService {
     KazumiLogger().i(
         '[CaptchaVerificationService] ${logPrefix}Captured cookies: $cookieString');
     if (cookieString.isNotEmpty) {
-      await PluginCookieManager.instance
-          .saveFromWebView(pluginName, _pageUrl, cookieString);
+      final userAgent = await controller.getUserAgent();
+      await PluginCookieManager.instance.saveFromWebView(
+          pluginName, _pageUrl, cookieString,
+          userAgent: userAgent);
       KazumiLogger().i(
           '[CaptchaVerificationService] ${logPrefix}Cookies saved for plugin: $pluginName');
     }
